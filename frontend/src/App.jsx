@@ -165,7 +165,7 @@ export default function App() {
                  onChange={set("departure")} required />
         </label>
         <label>Load (lb)
-          <input type="number" min="1" max="100000" step="500"
+          <input type="number" min="500" max="100000" step="500"
                  value={form.load_lb} onChange={set("load_lb")} required />
         </label>
         <label>Weather every
