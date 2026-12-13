@@ -180,20 +180,43 @@ def fetch_weather(points, forecast_days=16):
             "forecast_days": forecast_days,
             "timezone": "UTC",
         }
-        for attempt in range(4):
+        for attempt in range(3):
             r = requests.get(
                 "https://api.open-meteo.com/v1/forecast",
                 params=params, headers=HEADERS, timeout=30,
             )
-            if r.status_code in (429, 502, 503, 504) and attempt < 3:
-                retry_after = r.headers.get("Retry-After")
-                delay = float(retry_after) if retry_after and retry_after.isdigit() else 1.5 * (2 ** attempt)
-                time.sleep(min(delay, 10.0))
+            if r.status_code in (429, 502, 503, 504) and attempt < 2:
+                time.sleep(2.0 * (attempt + 1))
                 continue
+            if r.status_code == 429:
+                break  # shared-host IP rate limit: use fallback below
             r.raise_for_status()
             data = r.json()
             return chunk, data if isinstance(data, list) else [data]
-        r.raise_for_status()
+        # Fallback: MET Norway (free, no key) per point. Convert units to
+        # mph and inches/hour; precipitation at/below freezing counts as snow.
+        results = []
+        for lat, lon in chunk:
+            mr = requests.get(
+                "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                params={"lat": lat, "lon": lon}, headers=HEADERS, timeout=20,
+            )
+            mr.raise_for_status()
+            series = mr.json()["properties"]["timeseries"]
+            times, wind, rain, snow = [], [], [], []
+            for entry in series:
+                details = entry["data"]["instant"]["details"]
+                precip_mm = (entry["data"].get("next_1_hours", {})
+                             .get("details", {}).get("precipitation_amount", 0) or 0)
+                precip_in = precip_mm / 25.4
+                is_snow = details.get("air_temperature", 10) <= 0
+                times.append(entry["time"].replace("Z", ""))
+                wind.append(round(details.get("wind_speed", 0) * 2.23694, 1))
+                rain.append(0 if is_snow else precip_in)
+                snow.append(precip_in if is_snow else 0)
+            results.append({"hourly": {"time": times, "wind_speed_10m": wind,
+                                       "rain": rain, "snowfall": snow}})
+        return chunk, results
 
     chunks = [missing_keys[i:i + 20] for i in range(0, len(missing_keys), 20)]
     if chunks:
