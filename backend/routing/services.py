@@ -160,7 +160,7 @@ def fetch_weather(points, forecast_days=16):
     missing_keys = []
     with _WEATHER_CACHE_LOCK:
         for p in points:
-            key = (round(p["lat"], 2), round(p["lon"], 2))
+            key = (round(p["lat"], 1), round(p["lon"], 1))
             if key in cells:
                 continue
             cached = _WEATHER_CACHE.get((key[0], key[1], forecast_days))
@@ -195,9 +195,9 @@ def fetch_weather(points, forecast_days=16):
             return chunk, data if isinstance(data, list) else [data]
         r.raise_for_status()
 
-    chunks = [missing_keys[i:i + 50] for i in range(0, len(missing_keys), 50)]
+    chunks = [missing_keys[i:i + 20] for i in range(0, len(missing_keys), 20)]
     if chunks:
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        with ThreadPoolExecutor(max_workers=1) as pool:
             for chunk, results in pool.map(fetch_chunk, chunks):
                 ts = time.monotonic()
                 with _WEATHER_CACHE_LOCK:
@@ -225,7 +225,7 @@ def weather_at(hourly, when):
 
 
 # ------------------------------------------------------------------ heatmap
-def corridor_points(routes, every_miles=60):
+def corridor_points(routes, every_miles=90):
     """Grid of points around all routes: on-route plus perpendicular offsets,
     so the heat layer covers the corridor, not just the line."""
     seen, points = set(), []
@@ -236,7 +236,7 @@ def corridor_points(routes, every_miles=60):
                 if (lat, lon) not in seen:
                     seen.add((lat, lon))
                     points.append({"lat": lat, "lon": lon})
-    return points[:220]
+    return points[:90]
 
 
 def build_heatmap(routes, departure, load_lb, weather_cells, points=None,
@@ -244,12 +244,12 @@ def build_heatmap(routes, departure, load_lb, weather_cells, points=None,
     if points is None:
         points = corridor_points(routes)
     missing = [p for p in points
-               if (round(p["lat"], 2), round(p["lon"], 2)) not in weather_cells]
+               if (round(p["lat"], 1), round(p["lon"], 1)) not in weather_cells]
     if missing:
         weather_cells.update(fetch_weather(missing, forecast_days=forecast_days))
     out = []
     for p in points:
-        hourly = weather_cells[(round(p["lat"], 2), round(p["lon"], 2))]
+        hourly = weather_cells[(round(p["lat"], 1), round(p["lon"], 1))]
         scores = []
         for hour in range(49):  # 0..48h slider
             w = weather_at(hourly, departure + timedelta(hours=hour))
