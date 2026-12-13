@@ -13,4 +13,4 @@ COPY backend/ backend/
 COPY --from=frontend /app/frontend/dist frontend/dist
 WORKDIR /app/backend
 ENV DJANGO_DEBUG=0
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000}"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn config.wsgi --timeout 180 --workers 1 --threads 4 --bind 0.0.0.0:${PORT:-8000}"]
