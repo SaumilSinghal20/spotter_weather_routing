@@ -47,8 +47,8 @@ export default function App() {
   useEffect(() => {
     if (!mapRef.current) {
       mapRef.current = L.map("map").setView([39.5, -98.35], 4);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-        attribution: "© OpenStreetMap contributors © CARTO", subdomains: "abcd", maxZoom: 19,
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles © Esri",
         maxZoom: 18,
       }).addTo(mapRef.current);
       layerRef.current = L.layerGroup().addTo(mapRef.current);
