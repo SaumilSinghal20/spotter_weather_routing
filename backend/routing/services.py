@@ -281,7 +281,7 @@ def build_plan(origin_q, destination_q, departure, load_lb, every_miles):
         for j, cp in enumerate(checkpoints):
             # ETA assumes steady progress: time scales with distance covered.
             eta = departure + timedelta(hours=duration_h * cp["mile"] / total_miles)
-            hourly = weather_cells[(round(cp["lat"], 2), round(cp["lon"], 2))]
+            hourly = weather_cells[(round(cp["lat"], 1), round(cp["lon"], 1))]
             w = weather_at(hourly, eta)
             level, score, reasons = classify(
                 w["wind_mph"], w["rain_in_hr"], w["snow_in_hr"], load_lb)
