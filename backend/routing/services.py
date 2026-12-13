@@ -195,8 +195,8 @@ def fetch_weather(points, forecast_days=16):
             return chunk, data if isinstance(data, list) else [data]
         # Fallback: MET Norway (free, no key) per point. Convert units to
         # mph and inches/hour; precipitation at/below freezing counts as snow.
-        results = []
-        for lat, lon in chunk:
+        def fetch_met(point):
+            lat, lon = point
             mr = requests.get(
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact",
                 params={"lat": lat, "lon": lon}, headers=HEADERS, timeout=20,
@@ -220,7 +220,7 @@ def fetch_weather(points, forecast_days=16):
 
     chunks = [missing_keys[i:i + 20] for i in range(0, len(missing_keys), 20)]
     if chunks:
-        with ThreadPoolExecutor(max_workers=1) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
             for chunk, results in pool.map(fetch_chunk, chunks):
                 ts = time.monotonic()
                 with _WEATHER_CACHE_LOCK:
