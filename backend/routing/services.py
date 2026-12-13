@@ -214,8 +214,10 @@ def fetch_weather(points, forecast_days=16):
                 wind.append(round(details.get("wind_speed", 0) * 2.23694, 1))
                 rain.append(0 if is_snow else precip_in)
                 snow.append(precip_in if is_snow else 0)
-            results.append({"hourly": {"time": times, "wind_speed_10m": wind,
-                                       "rain": rain, "snowfall": snow}})
+            return {"hourly": {"time": times, "wind_speed_10m": wind,
+                               "rain": rain, "snowfall": snow}}
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(fetch_met, chunk))
         return chunk, results
 
     chunks = [missing_keys[i:i + 20] for i in range(0, len(missing_keys), 20)]
